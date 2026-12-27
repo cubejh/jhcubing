@@ -1,0 +1,184 @@
+﻿---
+import Post from '../../layouts/Post.astro';
+---
+
+<Post title="計時器" crumb={{ href: '/tools/', label: '其他工具' }}>
+  <p id="scramble" class="scramble">…</p>
+
+  <div id="display" class="display" tabindex="0" role="button" aria-label="計時器">0.00</div>
+  <p class="hint">按住空白鍵（手機：按住數字）直到變綠，放開開始計時；再按一下停止。</p>
+
+  <div class="stats">
+    <div><small>目前 ao5</small><span id="ao5">-</span></div>
+    <div><small>目前 ao12</small><span id="ao12">-</span></div>
+    <div><small>最佳</small><span id="best">-</span></div>
+    <div><small>次數</small><span id="count">0</span></div>
+  </div>
+
+  <h2>紀錄</h2>
+  <ol id="history" class="history" reversed></ol>
+  <p><button id="clear" type="button">清除全部紀錄</button></p>
+</Post>
+
+<style>
+  .scramble {
+    font-family: var(--mono);
+    font-size: 1.1rem;
+    text-align: center;
+    word-spacing: 0.25em;
+    color: var(--muted);
+  }
+  .display {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(3.5rem, 15vw, 6rem);
+    text-align: center;
+    padding: 0.3em 0;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    outline: none;
+    cursor: pointer;
+  }
+  .display.holding { color: #c62828; }
+  .display.ready { color: #2e7d32; }
+  .hint { text-align: center; color: var(--muted); font-size: 0.88rem; }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin: 2em 0;
+  }
+  .stats div { padding: 0.6em; text-align: center; font-family: var(--mono); }
+  .stats div + div { border-left: 1px solid var(--border); }
+  .stats small { display: block; font-family: var(--font); color: var(--muted); font-size: 0.78rem; }
+  .history { font-family: var(--mono); columns: 3; font-size: 0.95rem; }
+  .history button { padding: 0 0.4em; margin-left: 0.4em; font-size: 0.75rem; line-height: 1.5; }
+  @media (max-width: 560px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .stats div:nth-child(3) { border-left: 0; }
+    .stats div:nth-child(n + 3) { border-top: 1px solid var(--border); }
+    .history { columns: 2; }
+  }
+</style>
+
+<script>
+  import { scramble333 } from '../../lib/scramble';
+
+  const KEY = 'timer-times';
+  const HOLD_MS = 300;
+
+  const display = document.getElementById('display')!;
+  const scrambleEl = document.getElementById('scramble')!;
+  const historyEl = document.getElementById('history')!;
+
+  let times: number[] = JSON.parse(localStorage.getItem(KEY) ?? '[]');
+  let state: 'idle' | 'holding' | 'ready' | 'running' = 'idle';
+  let holdTimer = 0;
+  let start = 0;
+  let raf = 0;
+
+  const fmt = (ms: number) => {
+    const s = ms / 1000;
+    if (s < 60) return s.toFixed(2);
+    const m = Math.floor(s / 60);
+    return `${m}:${(s - m * 60).toFixed(2).padStart(5, '0')}`;
+  };
+
+  // WCA 平均：去掉最好與最差，取中間的平均
+  const avg = (n: number) => {
+    if (times.length < n) return '-';
+    const last = times.slice(-n).sort((a, b) => a - b).slice(1, -1);
+    return fmt(last.reduce((a, b) => a + b, 0) / last.length);
+  };
+
+  function render() {
+    document.getElementById('ao5')!.textContent = avg(5);
+    document.getElementById('ao12')!.textContent = avg(12);
+    document.getElementById('best')!.textContent = times.length ? fmt(Math.min(...times)) : '-';
+    document.getElementById('count')!.textContent = String(times.length);
+    historyEl.innerHTML = '';
+    [...times].reverse().forEach((t, i) => {
+      const li = document.createElement('li');
+      li.textContent = fmt(t);
+      const del = document.createElement('button');
+      del.textContent = '刪';
+      del.title = '刪除這筆';
+      del.onclick = () => {
+        times.splice(times.length - 1 - i, 1);
+        save();
+      };
+      li.appendChild(del);
+      historyEl.appendChild(li);
+    });
+  }
+
+  function save() {
+    localStorage.setItem(KEY, JSON.stringify(times));
+    render();
+  }
+
+  const newScramble = () => (scrambleEl.textContent = scramble333());
+
+  function tick() {
+    display.textContent = fmt(performance.now() - start);
+    raf = requestAnimationFrame(tick);
+  }
+
+  function press() {
+    if (state === 'running') {
+      cancelAnimationFrame(raf);
+      const t = performance.now() - start;
+      display.textContent = fmt(t);
+      times.push(Math.round(t));
+      save();
+      newScramble();
+      state = 'idle';
+      return;
+    }
+    if (state !== 'idle') return;
+    state = 'holding';
+    display.className = 'display holding';
+    holdTimer = window.setTimeout(() => {
+      state = 'ready';
+      display.className = 'display ready';
+      display.textContent = '0.00';
+    }, HOLD_MS);
+  }
+
+  function release() {
+    clearTimeout(holdTimer);
+    display.className = 'display';
+    if (state === 'ready') {
+      state = 'running';
+      start = performance.now();
+      tick();
+    } else if (state === 'holding') {
+      state = 'idle';
+    }
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.code !== 'Space') return;
+    e.preventDefault();
+    if (!e.repeat) press();
+  });
+  document.addEventListener('keyup', (e) => {
+    if (e.code === 'Space') release();
+  });
+  display.addEventListener('touchstart', (e) => { e.preventDefault(); press(); });
+  display.addEventListener('touchend', (e) => { e.preventDefault(); release(); });
+  display.addEventListener('mousedown', press);
+  display.addEventListener('mouseup', release);
+
+  document.getElementById('clear')!.addEventListener('click', () => {
+    if (confirm('確定要清除全部紀錄嗎？')) {
+      times = [];
+      save();
+    }
+  });
+
+  newScramble();
+  render();
+</script>

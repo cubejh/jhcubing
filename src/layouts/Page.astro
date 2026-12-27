@@ -1,0 +1,9 @@
+---
+// 給 src/pages/*.md 這類單頁使用（例如「關於」）
+import Post from './Post.astro';
+const { frontmatter } = Astro.props;
+---
+
+<Post title={frontmatter.title} description={frontmatter.description}>
+  <slot />
+</Post>

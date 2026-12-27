@@ -1,0 +1,37 @@
+---
+// 每一篇內容頁：/learn/beginner/、/algs/pll/ ……
+import { render } from 'astro:content';
+import Post from '../layouts/Post.astro';
+import { sections } from '../site.config';
+import { getDocs, sectionOf, docHref, formatDate, type Doc } from '../lib/content';
+
+export async function getStaticPaths() {
+  const docs = await getDocs();
+  const link = (d?: Doc) => (d ? { href: docHref(d), title: d.data.title } : undefined);
+  return docs.map((entry) => {
+    const same = docs.filter((d) => sectionOf(d.id) === sectionOf(entry.id));
+    const i = same.indexOf(entry);
+    return { params: { slug: entry.id }, props: { entry, prev: link(same[i - 1]), next: link(same[i + 1]) } };
+  });
+}
+
+const { entry, prev, next } = Astro.props;
+const { Content } = await render(entry);
+const key = sectionOf(entry.id);
+const sec = sections.find((s) => s.key === key);
+const d = entry.data;
+const meta = [d.group, d.updated && `更新於 ${formatDate(d.updated)}`].filter(Boolean).join(' · ');
+const cube = entry.body?.includes('<twisty-player') ?? false;
+---
+
+<Post
+  title={d.title}
+  description={d.description}
+  meta={meta}
+  crumb={{ href: `/${key}/`, label: sec?.label ?? key }}
+  cube={cube}
+  prev={prev}
+  next={next}
+>
+  <Content />
+</Post>

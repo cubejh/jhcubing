@@ -1,0 +1,55 @@
+# Pages CMS 設定檔：https://app.pagescms.org
+# 用 GitHub 登入後選這個 repo，就能在網頁後台新增／修改內容、上傳圖片。
+
+media:
+  input: public/images
+  output: /images
+
+content:
+  - name: learn
+    label: 學解法
+    type: collection
+    path: src/content/learn
+    filename: '{fields.slug}.md'
+    view: { fields: [title, order, draft], sort: [order] }
+    fields: &docFields
+      - { name: slug, label: 網址代稱（英文小寫與 -，例如 cfop）, type: string, required: true }
+      - { name: title, label: 標題, type: string, required: true }
+      - { name: description, label: 簡介, type: string }
+      - { name: group, label: 小分類（選填，例如 三階）, type: string }
+      - { name: order, label: 排序（數字小的在前）, type: number }
+      - { name: updated, label: 更新日期（有填會出現在首頁最近更新）, type: date }
+      - { name: draft, label: 草稿（勾選則不發布）, type: boolean }
+      - { name: body, label: 內容, type: rich-text }
+
+  - name: algs
+    label: 公式表
+    type: collection
+    path: src/content/algs
+    filename: '{fields.slug}.md'
+    view: { fields: [title, group, order, draft], sort: [order] }
+    fields: *docFields
+
+  - name: practice
+    label: 練習
+    type: collection
+    path: src/content/practice
+    filename: '{fields.slug}.md'
+    view: { fields: [title, order, draft], sort: [order] }
+    fields: *docFields
+
+  - name: research
+    label: 其他研究
+    type: collection
+    path: src/content/research
+    filename: '{fields.slug}.md'
+    view: { fields: [title, order, draft], sort: [order] }
+    fields: *docFields
+
+  - name: tools
+    label: 其他工具
+    type: collection
+    path: src/content/tools
+    filename: '{fields.slug}.md'
+    view: { fields: [title, order, draft], sort: [order] }
+    fields: *docFields

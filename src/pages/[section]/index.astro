@@ -1,0 +1,38 @@
+---
+// 分類首頁：/learn/、/algs/、/practice/、/research/、/tools/
+import Base from '../../layouts/Base.astro';
+import { sections } from '../../site.config';
+import { getMenu } from '../../lib/content';
+
+export function getStaticPaths() {
+  return sections.map((s) => ({ params: { section: s.key } }));
+}
+
+const { section } = Astro.params;
+const sec = (await getMenu()).find((s) => s.key === section)!;
+---
+
+<Base title={sec.label} description={sec.description}>
+  <header class="page-head">
+    <h1>{sec.label}</h1>
+    <p>{sec.description}</p>
+  </header>
+
+  {sec.count === 0 && <p class="muted">內容準備中。</p>}
+
+  {sec.groups.map((g) => (
+    <section class="section">
+      {g.name && <div class="section-head"><h2>{g.name}</h2></div>}
+      <ul class="list">
+        {g.items.map((i) => (
+          <li>
+            <span>
+              <a href={i.href}>{i.title}</a>
+              {i.description && <span class="desc">{i.description}</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</Base>

@@ -1,0 +1,44 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../site.config';
+import { getMenu, getDocs, docHref, formatDate } from '../lib/content';
+
+const menu = await getMenu();
+const recent = (await getDocs())
+  .filter((d) => d.data.updated)
+  .sort((a, b) => b.data.updated!.valueOf() - a.data.updated!.valueOf())
+  .slice(0, 6);
+---
+
+<Base>
+  <section class="hero">
+    <h1>{site.title}<span class="sub">{site.subtitle}</span></h1>
+    <p>{site.intro}</p>
+  </section>
+
+  <div class="card-grid">
+    {menu.map((sec) => (
+      <section class="card">
+        <h2><a href={sec.href}>{sec.label}</a></h2>
+        <p class="desc">{sec.description}</p>
+        <ul>
+          {sec.groups.flatMap((g) => g.items).slice(0, 4).map((i) => <li><a href={i.href}>{i.title}</a></li>)}
+        </ul>
+      </section>
+    ))}
+  </div>
+
+  {recent.length > 0 && (
+    <section class="section" id="recent">
+      <div class="section-head"><h2>最近更新</h2></div>
+      <ul class="list">
+        {recent.map((d) => (
+          <li>
+            <a href={docHref(d)}>{d.data.title}</a>
+            <span class="meta">{formatDate(d.data.updated)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+</Base>

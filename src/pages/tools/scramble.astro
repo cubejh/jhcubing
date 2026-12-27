@@ -1,0 +1,49 @@
+﻿---
+import Post from '../../layouts/Post.astro';
+---
+
+<Post title="打亂產生器" crumb={{ href: '/tools/', label: '其他工具' }} cube>
+  <p id="scramble" class="scramble">…</p>
+  <p class="actions">
+    <button id="new" type="button">產生新的打亂</button>
+    <button id="copy" type="button">複製</button>
+  </p>
+
+  <twisty-player id="preview" background="none" control-panel="none" visualization="3D"></twisty-player>
+</Post>
+
+<style>
+  .scramble {
+    font-family: var(--mono);
+    font-size: 1.25rem;
+    line-height: 1.7;
+    word-spacing: 0.25em;
+    padding: 0.8em 1em;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-soft);
+  }
+  .actions { display: flex; gap: 8px; }
+</style>
+
+<script>
+  import { scramble333 } from '../../lib/scramble';
+
+  const out = document.getElementById('scramble')!;
+  const preview = document.getElementById('preview');
+  const copyBtn = document.getElementById('copy')!;
+
+  function generate() {
+    const s = scramble333();
+    out.textContent = s;
+    preview?.setAttribute('experimental-setup-alg', s);
+  }
+
+  document.getElementById('new')!.addEventListener('click', generate);
+  copyBtn.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(out.textContent ?? '');
+    copyBtn.textContent = '已複製';
+    setTimeout(() => (copyBtn.textContent = '複製'), 1200);
+  });
+  generate();
+</script>
